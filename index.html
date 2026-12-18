@@ -279,8 +279,6 @@ function makeClient(idx, failover, subTopic, h){
 function pub(topic, obj){ try{ if(mq) mq.publish(topic, JSON.stringify(obj), { qos: 1 }); }catch(e){} }
 
 /* ---------- старт ---------- */
-if(joinCode){ startPhone(joinCode, joinBroker); }
-else { show("start"); }
 $("#btnHost").onclick = () => { audio(); startHost(); };
 $("#btnJoin").onclick = () => {
   const c = $("#codeIn").value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
@@ -535,6 +533,10 @@ function paintPhone(){
   lastPhase = s.phase;
 }
 
+
+/* ---------- запуск (в самом конце, когда всё объявлено) ---------- */
+if(joinCode){ startPhone(joinCode, joinBroker); }
+else { show("start"); }
 </script>
 </body>
 </html>
