@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Баззер</title>
+<style>
+:root{
+  --bg:#070a1a; --bg2:#12123a; --ink:#f4f6ff; --mute:#8d93b8;
+  --red:#ff2d55; --green:#22e6a0; --gold:#ffc83d; --blue:#3b9cff;
+  --card:rgba(255,255,255,.06); --line:rgba(255,255,255,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:"Segoe UI",Inter,system-ui,-apple-system,Roboto,Arial,sans-serif;
+  color:var(--ink);background:radial-gradient(1200px 800px at 20% 0%,#22206b 0%,var(--bg2) 35%,var(--bg) 100%);
+  user-select:none;-webkit-user-select:none;
+}
+.view{display:none;height:100%;width:100%}
+.view.on{display:flex}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+input{font:inherit;color:inherit}
+
+/* ---------- старт ---------- */
+#start{flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px;text-align:center}
+.logo{font-size:clamp(40px,8vw,84px);font-weight:900;letter-spacing:.06em;
+  background:linear-gradient(90deg,#ff2d55,#ffc83d,#22e6a0,#3b9cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mute);font-size:clamp(14px,2vw,20px)}
+.bigbtn{padding:22px 40px;border-radius:20px;font-size:clamp(18px,2.4vw,28px);font-weight:800;
+  background:linear-gradient(135deg,#ff2d55,#ff7a3d);box-shadow:0 10px 40px rgba(255,45,85,.45);transition:transform .15s}
+.bigbtn:active{transform:scale(.97)}
+.bigbtn.alt{background:var(--card);box-shadow:none;border:1px solid var(--line)}
+.row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:center}
+.codein{width:160px;padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--card);
+  text-align:center;font-size:28px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;user-select:text;-webkit-user-select:text}
+
+/* ---------- экран ведущего ---------- */
+#host{flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between;padding:1.2vh 2.5vw;gap:16px}
+.top .logo{font-size:clamp(22px,3.2vw,44px)}
+.pill{padding:.8vh 1.4vw;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:clamp(12px,1.5vw,22px);color:var(--mute)}
+.pill b{color:var(--ink)}
+.stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;padding:1vh 3vw;min-height:0;overflow:hidden}
+.panel{display:none;width:100%;height:100%;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:2vh}
+.panel.on{display:flex}
+
+/* лобби */
+#pLobby{flex-direction:row;gap:5vw}
+.qrbox{background:#fff;padding:1.6vw;border-radius:2vw;box-shadow:0 0 0 .6vw rgba(255,255,255,.12),0 20px 80px rgba(59,156,255,.35);
+  width:min(36vw,58vh);aspect-ratio:1;display:flex;align-items:center;justify-content:center}
+.qrbox svg{width:100%;height:100%}
+.lobtxt{max-width:42vw;text-align:left;display:flex;flex-direction:column;gap:2vh}
+.lobtxt h2{font-size:clamp(26px,4vw,64px);line-height:1.05;font-weight:900}
+.lobtxt p{font-size:clamp(14px,1.7vw,26px);color:var(--mute)}
+.code{font-size:clamp(30px,5vw,80px);font-weight:900;letter-spacing:.18em;color:var(--gold)}
+.url{font-size:clamp(11px,1.2vw,18px);color:var(--mute);word-break:break-all;user-select:text;-webkit-user-select:text}
+.warn{background:rgba(255,45,85,.15);border:1px solid rgba(255,45,85,.5);padding:1vh 1.2vw;border-radius:12px;font-size:clamp(12px,1.3vw,18px)}
+.chips{display:flex;flex-wrap:wrap;gap:.8vw}
+
+/* вопрос открыт */
+#pOpen .go{font-size:clamp(60px,13vw,220px);font-weight:900;letter-spacing:.04em;color:#fff;
+  text-shadow:0 0 30px var(--red),0 0 90px var(--red);animation:pulse .9s ease-in-out infinite}
+#pOpen .hint{font-size:clamp(16px,2.4vw,38px);color:var(--mute)}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:.95}50%{transform:scale(1.06);opacity:1}}
+.qtext{font-size:clamp(22px,4vw,64px);font-weight:800;line-height:1.15;max-width:90%}
+
+/* победитель */
+#pWon{position:relative}
+#pWon .halo{position:absolute;inset:0;background:radial-gradient(closest-side,var(--wc,#22e6a0),transparent 70%);opacity:.5;animation:halo 1.4s ease-out infinite}
+@keyframes halo{0%{transform:scale(.4);opacity:.7}100%{transform:scale(1.5);opacity:0}}
+#pWon .first{font-size:clamp(18px,3vw,46px);color:var(--mute);letter-spacing:.3em;text-transform:uppercase;position:relative}
+#pWon .wname{font-size:clamp(50px,12vw,200px);font-weight:900;line-height:1;position:relative;word-break:break-word;
+  color:var(--wc,#22e6a0);text-shadow:0 0 40px var(--wc,#22e6a0);animation:pop .4s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+#pWon .ms{font-size:clamp(14px,2vw,30px);color:var(--mute);position:relative}
+
+/* табло */
+.board{display:flex;gap:1vw;padding:1vh 2.5vw;flex-wrap:wrap;justify-content:center;min-height:6vh}
+.chip{display:flex;align-items:center;gap:.7vw;padding:.7vh 1.2vw;border-radius:14px;background:var(--card);
+  border:2px solid var(--c,var(--line));font-size:clamp(13px,1.8vw,28px);font-weight:700;transition:transform .2s,box-shadow .2s}
+.chip .dot{width:.9vw;height:.9vw;min-width:9px;min-height:9px;border-radius:50%;background:var(--c)}
+.chip .sc{font-weight:900;font-size:1.25em;color:var(--gold);min-width:1.4em;text-align:right}
+.chip.off{opacity:.45}
+.chip.win{transform:scale(1.12);box-shadow:0 0 30px var(--c)}
+.chip.out{text-decoration:line-through;opacity:.5}
+.board .chip{cursor:pointer}
+
+/* панель управления */
+.ctl{display:flex;gap:10px;align-items:center;padding:1.2vh 2vw;background:rgba(0,0,0,.45);border-top:1px solid var(--line);flex-wrap:wrap;justify-content:center}
+.ctl.hide{display:none}
+.ctl input[type=text]{flex:1;min-width:220px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);user-select:text;-webkit-user-select:text}
+.ctl input[type=number]{width:70px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);text-align:center}
+.cb{padding:12px 18px;border-radius:12px;font-weight:800;background:var(--card);border:1px solid var(--line)}
+.cb.go{background:var(--blue);border-color:transparent}
+.cb.ok{background:var(--green);color:#052;border-color:transparent}
+.cb.no{background:var(--red);border-color:transparent}
+.cb:disabled{opacity:.35;cursor:default}
+.keys{font-size:12px;color:var(--mute);width:100%;text-align:center}
+
+/* ---------- телефон ---------- */
+#phone{flex-direction:column;align-items:center;justify-content:space-between;padding:max(18px,env(safe-area-inset-top)) 20px max(22px,env(safe-area-inset-bottom));text-align:center;gap:14px}
+#phone .who{font-size:18px;color:var(--mute)}
+#phone .who b{color:var(--ink);font-size:22px}
+#phone .msg{font-size:20px;font-weight:700;min-height:2.6em;display:flex;align-items:center;justify-content:center}
+.buzz{width:min(86vw,52vh);aspect-ratio:1;border-radius:50%;font-size:clamp(30px,9vw,52px);font-weight:900;letter-spacing:.06em;
+  background:radial-gradient(circle at 35% 28%,#3a3d63,#1a1c38 70%);color:#6b7098;border:6px solid #2a2d52;
+  box-shadow:inset 0 -12px 30px rgba(0,0,0,.5);touch-action:manipulation;transition:transform .08s}
+.buzz.ready{background:radial-gradient(circle at 35% 28%,#ff6b86,#ff2d55 55%,#b3002c 100%);color:#fff;border-color:#ff9bb0;
+  box-shadow:0 0 0 10px rgba(255,45,85,.25),0 0 80px rgba(255,45,85,.7),inset 0 -14px 30px rgba(0,0,0,.35);animation:pulse 1s ease-in-out infinite}
+.buzz.ready:active{transform:scale(.94);animation:none}
+.buzz.me{background:radial-gradient(circle at 35% 28%,#8bffd0,#22e6a0 55%,#0a8f62 100%);color:#04301f;border-color:#b6ffe3;
+  box-shadow:0 0 0 12px rgba(34,230,160,.25),0 0 100px rgba(34,230,160,.8)}
+.buzz.other{background:radial-gradient(circle at 35% 28%,#4a4f86,#252852 70%);color:#aab0e0}
+#nameForm{display:none;flex-direction:column;gap:16px;align-items:center;justify-content:center;flex:1;width:100%;max-width:420px}
+#nameForm h2{font-size:28px}
+#nameForm input{width:100%;padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--card);font-size:22px;text-align:center;user-select:text;-webkit-user-select:text}
+#buzzWrap{display:flex;flex-direction:column;align-items:center;justify-content:space-between;flex:1;width:100%;gap:14px}
+#phone.naming #buzzWrap{display:none}
+#phone.naming #nameForm{display:flex}
+.fs{position:fixed;right:14px;bottom:14px;z-index:5;opacity:.5;font-size:22px;padding:8px}
+.toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:10px 18px;border-radius:99px;z-index:9;display:none;font-weight:700}
+</style>
+</head>
+<body>
+
+<!-- ========== СТАРТ ========== -->
+<section id="start" class="view">
+  <div class="logo">БАЗЗЕР</div>
+  <div class="sub">Виртуальные кнопки для игр на мероприятии</div>
+  <div class="row">
+    <button class="bigbtn" id="btnHost">📺 Я веду игру (экран)</button>
+  </div>
+  <div class="sub">или участник:</div>
+  <div class="row">
+    <input class="codein" id="codeIn" maxlength="4" placeholder="КОД" autocomplete="off">
+    <button class="bigbtn alt" id="btnJoin">Войти</button>
+  </div>
+</section>
+
+<!-- ========== ЭКРАН ВЕДУЩЕГО / LED ========== -->
+<section id="host" class="view">
+  <div class="top">
+    <div class="logo">БАЗЗЕР</div>
+    <div class="pill" id="hStatus">Подключаюсь…</div>
+    <div class="pill">Участников: <b id="hCount">0</b></div>
+  </div>
+
+  <div class="stage">
+    <div class="panel on" id="pLobby">
+      <div class="qrbox" id="qr"></div>
+      <div class="lobtxt">
+        <h2>Наведите камеру телефона и играйте</h2>
+        <p>Без регистрации и установки. Введите название стола или команды — и вы в игре.</p>
+        <div>
+          <p>Код игры</p>
+          <div class="code" id="hCode">····</div>
+        </div>
+        <div class="url" id="hUrl"></div>
+        <div class="warn" id="hWarn" style="display:none"></div>
+        <div class="chips" id="lobbyChips"></div>
+      </div>
+    </div>
+
+    <div class="panel" id="pOpen">
+      <div class="qtext" id="oQ"></div>
+      <div class="go">ЖМИТЕ!</div>
+      <div class="hint">Кто первый нажмёт кнопку на телефоне — отвечает</div>
+    </div>
+
+    <div class="panel" id="pWon">
+      <div class="halo"></div>
+      <div class="qtext" id="wQ" style="position:relative;opacity:.85"></div>
+      <div class="first">Первыми нажали</div>
+      <div class="wname" id="wName"></div>
+      <div class="ms" id="wMs"></div>
+    </div>
+
+    <div class="panel" id="pIdle">
+      <div class="qtext" id="iQ"></div>
+      <div class="hint" id="iHint" style="font-size:clamp(16px,2.6vw,40px);color:var(--mute)"></div>
+    </div>
+  </div>
+
+  <div class="board" id="board"></div>
+
+  <div class="ctl" id="ctl">
+    <input type="text" id="qIn" placeholder="Текст вопроса (необязательно)">
+    <label class="pill">Очки <input type="number" id="pts" value="1" min="1" max="99"></label>
+    <button class="cb go" id="bOpen">▶ Открыть вопрос</button>
+    <button class="cb ok" id="bOk" disabled>✓ Верно</button>
+    <button class="cb no" id="bNo" disabled>✗ Неверно</button>
+    <button class="cb" id="bQr">▣ QR для входа</button>
+    <button class="cb" id="bReset">↺ Сброс</button>
+    <button class="cb" id="bFs">⛶ Во весь экран</button>
+    <div class="keys">Пробел — открыть · Enter — верно · Backspace — неверно · R — сброс · Q — QR · H — скрыть панель · клик по команде +очко, Shift+клик −очко</div>
+  </div>
+</section>
+
+<!-- ========== ТЕЛЕФОН ========== -->
+<section id="phone" class="view">
+  <div class="who" id="pWho">Подключаюсь…</div>
+  <form id="nameForm" autocomplete="off">
+    <h2>Как вас зовут?</h2>
+    <div class="sub">Название стола или команды</div>
+    <input id="nameIn" maxlength="20" placeholder="Например: Стол 5" required>
+    <button class="bigbtn" type="submit">Играть</button>
+  </form>
+  <div id="buzzWrap">
+    <div class="msg" id="pMsg"></div>
+    <button class="buzz" id="buzz">ЖДИТЕ</button>
+    <div class="who" id="pScore"></div>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const NS = "bzr-evt-7q2k/";
+const BROKERS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt", "wss://test.mosquitto.org:8081"];
+const COLORS = ["#ff2d55","#3b9cff","#22e6a0","#ffc83d","#b46bff","#ff6bd6","#7be04a","#22d3ee","#ff7a3d","#e5e7eb"];
+const params = new URLSearchParams(location.search);
+const joinCode = (params.get("j") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
+const joinBroker = Math.max(0, parseInt(params.get("b")) || 0);
+
+function show(id){ document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === id)); }
+function toast(t){ const el = $("#toast"); el.textContent = t; el.style.display = "block"; clearTimeout(toast._t); toast._t = setTimeout(() => el.style.display = "none", 2200); }
+function toggleFs(){ try{ if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }catch(e){} }
+const rnd = n => Math.random().toString(36).slice(2, 2 + n);
+function genCode(){ const a = "ABCDEFGHJKLMNPQRSTUVWXYZ"; let s = ""; for(let i = 0; i < 4; i++) s += a[Math.random() * a.length | 0]; return s; }
+function keyOf(n){ return n.trim().toLowerCase(); }
+function cleanName(n){ return String(n || "").replace(/\s+/g, " ").trim().slice(0, 20); }
+
+/* ---------- звук ---------- */
+let ac;
+function audio(){ try{ ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if(ac.state === "suspended") ac.resume(); }catch(e){} return ac; }
+function tone(freq, t0, dur, type, vol){
+  const a = audio(); if(!a) return;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, a.currentTime + t0);
+  g.gain.exponentialRampToValueAtTime(vol, a.currentTime + t0 + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + t0 + dur);
+  o.connect(g); g.connect(a.destination); o.start(a.currentTime + t0); o.stop(a.currentTime + t0 + dur + 0.05);
+}
+const sndBuzz = () => { tone(880, 0, .18, "square", .35); tone(1175, .16, .35, "square", .35); };
+const sndOpen = () => { tone(660, 0, .12, "sine", .3); tone(990, .1, .2, "sine", .3); };
+const sndOk   = () => { tone(523, 0, .12, "triangle", .4); tone(659, .12, .12, "triangle", .4); tone(784, .24, .3, "triangle", .4); };
+const sndNo   = () => { tone(220, 0, .35, "sawtooth", .3); };
+
+/* ---------- связь через MQTT-брокер ---------- */
+let mq = null;
+function makeClient(idx, failover, subTopic, h){
+  const url = BROKERS[idx % BROKERS.length];
+  let done = false;
+  const cl = mqtt.connect(url, { clientId: "bz_" + rnd(10), clean: true, reconnectPeriod: 2500, connectTimeout: 7000, keepalive: 20 });
+  mq = cl;
+  const tmo = setTimeout(() => {
+    if(done) return;
+    try{ cl.end(true); }catch(e){}
+    if(failover && idx + 1 < BROKERS.length + 3) makeClient(idx + 1, true, subTopic, h);
+    else h.status("fail", idx % BROKERS.length);
+  }, 9000);
+  cl.on("connect", () => {
+    if(!done){ done = true; clearTimeout(tmo); }
+    cl.subscribe(subTopic, { qos: 1 });
+    h.status("ok", idx % BROKERS.length);
+  });
+  cl.on("close", () => { if(done) h.status("lost", idx % BROKERS.length); });
+  cl.on("reconnect", () => { if(done) h.status("reconnecting", idx % BROKERS.length); });
+  cl.on("message", (t, p) => { let m; try{ m = JSON.parse(p.toString()); }catch(e){ return; } if(m && typeof m === "object") h.msg(m); });
+  cl.on("error", () => {});
+  return cl;
+}
+function pub(topic, obj){ try{ if(mq) mq.publish(topic, JSON.stringify(obj), { qos: 1 }); }catch(e){} }
+
+/* ---------- старт ---------- */
+if(joinCode){ startPhone(joinCode, joinBroker); }
+else { show("start"); }
+$("#btnHost").onclick = () => { audio(); startHost(); };
+$("#btnJoin").onclick = () => {
+  const c = $("#codeIn").value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
+  if(c.length === 4) startPhone(c, 0); else toast("Введите 4 буквы кода");
+};
+
+/* ======================================================
+   ВЕДУЩИЙ
+   ====================================================== */
+const teams = new Map();   // key -> {name,color,score,seen:Map(cid->ms)}
+let hostCode = "", hostBroker = 0, brokerOk = false;
+let phase = "idle";        // idle | open | won
+let winner = null, winMs = 0, openedAt = 0;
+let excluded = new Set();
+let question = "";
+let lastNote = "";
+let showLobby = true;
+const ONLINE_MS = 15000;
+const isOn = t => { const n = Date.now(); for(const v of t.seen.values()) if(n - v < ONLINE_MS) return true; return false; };
+const baseTopic = () => NS + hostCode;
+
+function setStatus(t){ $("#hStatus").textContent = t; }
+function startHost(){
+  show("host");
+  if(typeof mqtt === "undefined"){ setStatus("Нет интернета: не загрузился cdn.jsdelivr.net"); return; }
+  try{ hostCode = localStorage.getItem("bz_code") || ""; }catch(e){}
+  if(!/^[A-Z]{4}$/.test(hostCode)) hostCode = genCode();
+  try{ localStorage.setItem("bz_code", hostCode); }catch(e){}
+  setStatus("Подключаюсь к серверу связи…");
+  drawLobby();
+  makeClient(0, true, baseTopic() + "/up", {
+    status(s, idx){
+      if(s === "ok"){ brokerOk = true; hostBroker = idx; setStatus("● Онлайн"); drawLobby(); broadcast(); }
+      else if(s === "lost" || s === "reconnecting"){ brokerOk = false; setStatus("Связь потеряна, переподключаюсь…"); }
+      else { setStatus("Не удаётся подключиться к серверу связи"); }
+    },
+    msg: onMsg
+  });
+  setInterval(() => { broadcast(); render(); }, 4000);
+  render();
+}
+function onMsg(m){
+  const name = cleanName(m.name); if(!name || !m.cid) return;
+  const k = keyOf(name);
+  let t = teams.get(k); const isNew = !t;
+  if(!t){ t = { name, color: COLORS[teams.size % COLORS.length], score: 0, seen: new Map() }; teams.set(k, t); }
+  const wasOn = isOn(t);
+  t.seen.set(String(m.cid), Date.now());
+  if(m.t === "press"){
+    if(phase === "open" && !excluded.has(k)){
+      phase = "won"; winner = k; winMs = Math.round(performance.now() - openedAt);
+      sndBuzz(); broadcast(); render();
+    } else { broadcast(); }
+  } else if(m.t === "hello" || isNew || !wasOn){
+    broadcast(); render();
+  }
+}
+function snapshot(){
+  const tm = {}; teams.forEach((t, k) => tm[k] = { n: t.name, s: t.score });
+  return { t: "S", phase, winner, ex: [...excluded], teams: tm, ts: Date.now() };
+}
+function broadcast(){ if(brokerOk) pub(baseTopic() + "/down", snapshot()); }
+
+function openRound(){
+  if(phase === "won") return;
+  question = $("#qIn").value.trim();
+  excluded = new Set(); winner = null; phase = "open"; showLobby = false; openedAt = performance.now();
+  sndOpen(); broadcast(); render();
+}
+function markCorrect(){
+  if(phase !== "won") return;
+  const t = teams.get(winner); const p = Math.max(1, parseInt($("#pts").value) || 1);
+  t.score += p; lastNote = "✓ " + t.name + " +" + p;
+  phase = "idle"; winner = null; excluded = new Set(); sndOk(); broadcast(); render();
+}
+function markWrong(){
+  if(phase !== "won") return;
+  const t = teams.get(winner); excluded.add(winner); lastNote = "✗ " + t.name + " — неверно";
+  winner = null; sndNo();
+  const free = [...teams.keys()].filter(k => !excluded.has(k) && isOn(teams.get(k)));
+  if(free.length){ phase = "open"; openedAt = performance.now(); sndOpen(); } else { phase = "idle"; lastNote += " · отвечать больше некому"; }
+  broadcast(); render();
+}
+function resetRound(){ phase = "idle"; winner = null; excluded = new Set(); lastNote = ""; broadcast(); render(); }
+
+function drawLobby(){
+  const base = location.protocol === "file:" ? "" : location.origin + location.pathname;
+  const url = base + "?j=" + hostCode + "&b=" + hostBroker;
+  $("#hCode").textContent = hostCode;
+  $("#hUrl").textContent = base ? url : "";
+  const w = $("#hWarn");
+  if(!base){ w.style.display = "block"; w.textContent = "Страница открыта как локальный файл — телефоны не смогут её открыть. Выложите файл на бесплатный хостинг и откройте оттуда."; }
+  else w.style.display = "none";
+  try{
+    const qr = qrcode(0, "M"); qr.addData(url || hostCode); qr.make();
+    $("#qr").innerHTML = qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+  }catch(e){ $("#qr").textContent = hostCode; }
+}
+
+function chipEl(t, cls){
+  const d = document.createElement("div");
+  d.className = "chip" + (cls ? " " + cls : "");
+  d.style.setProperty("--c", t.color);
+  const dot = document.createElement("span"); dot.className = "dot";
+  const nm = document.createElement("span"); nm.textContent = t.name;
+  const sc = document.createElement("span"); sc.className = "sc"; sc.textContent = t.score;
+  d.append(dot, nm, sc);
+  d.onclick = e => { t.score = Math.max(0, t.score + (e.shiftKey ? -1 : 1)); broadcast(); render(); };
+  return d;
+}
+
+function render(){
+  const online = [...teams.values()].filter(isOn).length;
+  $("#hCount").textContent = online;
+  const q = question;
+  ["pLobby","pOpen","pWon","pIdle"].forEach(id => $("#" + id).classList.remove("on"));
+  if(phase === "open"){
+    $("#pOpen").classList.add("on"); $("#oQ").textContent = q;
+  } else if(phase === "won"){
+    const t = teams.get(winner);
+    $("#pWon").classList.add("on"); $("#wQ").textContent = q;
+    $("#wName").textContent = t.name; $("#pWon").style.setProperty("--wc", t.color);
+    $("#wMs").textContent = "через " + (winMs / 1000).toFixed(2) + " с после открытия";
+  } else if(showLobby){
+    $("#pLobby").classList.add("on");
+  } else {
+    $("#pIdle").classList.add("on"); $("#iQ").textContent = lastNote || "";
+    $("#iHint").textContent = "Следующий вопрос — нажмите «Открыть вопрос»";
+  }
+  const board = $("#board"); board.innerHTML = "";
+  teams.forEach((t, k) => {
+    let cls = "";
+    if(!isOn(t)) cls += " off";
+    if(phase === "won" && winner === k) cls += " win";
+    if(excluded.has(k)) cls += " out";
+    board.appendChild(chipEl(t, cls.trim()));
+  });
+  const lc = $("#lobbyChips"); lc.innerHTML = "";
+  teams.forEach(t => { if(isOn(t)) lc.appendChild(chipEl(t, "")); });
+  $("#bOpen").disabled = (phase === "won");
+  $("#bOk").disabled = $("#bNo").disabled = (phase !== "won");
+  $("#bOpen").textContent = phase === "open" ? "▶ Заново открыть" : "▶ Открыть вопрос";
+}
+$("#bOpen").onclick = openRound; $("#bOk").onclick = markCorrect; $("#bNo").onclick = markWrong;
+$("#bQr").onclick = () => { if(phase === "won") return; showLobby = !showLobby; render(); };
+$("#bReset").onclick = resetRound; $("#bFs").onclick = toggleFs;
+window.addEventListener("keydown", e => {
+  if(!$("#host").classList.contains("on")) return;
+  if(e.target && e.target.tagName === "INPUT"){ if(e.key === "Enter" && e.target.id === "qIn"){ e.preventDefault(); openRound(); e.target.blur(); } return; }
+  const k = e.key.toLowerCase();
+  if(e.code === "Space"){ e.preventDefault(); openRound(); }
+  else if(k === "enter"){ markCorrect(); }
+  else if(k === "backspace" || k === "x" || k === "ч"){ markWrong(); }
+  else if(k === "r" || k === "к"){ resetRound(); }
+  else if(k === "q" || k === "й"){ if(phase !== "won"){ showLobby = !showLobby; render(); } }
+  else if(k === "h" || k === "р"){ $("#ctl").classList.toggle("hide"); }
+  else if(k === "f" || k === "а"){ toggleFs(); }
+});
+
+/* ======================================================
+   ТЕЛЕФОН
+   ====================================================== */
+let myName = "", cid = rnd(8), pCode = "";
+let pBrokerOk = false, pFail = false, lastState = null, lastStateAt = 0, startedAt = 0;
+let pressed = false, pressT = null, lastPhase = "";
+
+function send(m){ pub(NS + pCode + "/up", Object.assign({ cid, name: myName }, m)); }
+
+function startPhone(code, bIdx){
+  pCode = code; startedAt = Date.now();
+  show("phone");
+  if(typeof mqtt === "undefined"){ $("#pWho").textContent = "Нет связи с интернетом"; return; }
+  try{ myName = localStorage.getItem("bz_name_" + code) || ""; }catch(e){}
+  $("#nameIn").value = myName;
+  $("#phone").classList.toggle("naming", !myName);
+  paintPhone();
+  makeClient(bIdx, false, NS + code + "/down", {
+    status(s){
+      if(s === "ok"){ pBrokerOk = true; pFail = false; if(myName) send({ t: "hello" }); }
+      else if(s === "fail"){ pFail = true; pBrokerOk = false; }
+      else { pBrokerOk = false; }
+      paintPhone();
+    },
+    msg(m){
+      if(m.t !== "S" || !m.teams) return;
+      lastState = m; lastStateAt = Date.now();
+      const d = derive();
+      if(d.phase !== "open") pressed = false;
+      paintPhone();
+    }
+  });
+  setInterval(() => { if(pBrokerOk && myName) send({ t: "hb" }); paintPhone(); }, 4000);
+  setInterval(paintPhone, 1500);
+  $("#nameForm").onsubmit = ev => {
+    ev.preventDefault();
+    const n = cleanName($("#nameIn").value); if(!n) return;
+    myName = n; try{ localStorage.setItem("bz_name_" + code, n); }catch(e){}
+    $("#phone").classList.remove("naming");
+    if(pBrokerOk) send({ t: "hello" });
+    paintPhone();
+  };
+  $("#buzz").addEventListener("pointerdown", ev => {
+    ev.preventDefault();
+    const d = lastState ? derive() : null;
+    if(!d || !d.can || pressed || !pBrokerOk) return;
+    pressed = true;
+    if(navigator.vibrate) navigator.vibrate(60);
+    send({ t: "press" });
+    clearTimeout(pressT); pressT = setTimeout(() => { pressed = false; paintPhone(); }, 3000);
+    $("#buzz").className = "buzz"; $("#buzz").textContent = "…";
+  });
+}
+function derive(){
+  const s = lastState, k = keyOf(myName), tm = s.teams[k];
+  return {
+    phase: s.phase,
+    mine: s.winner === k,
+    winnerName: s.winner && s.teams[s.winner] ? s.teams[s.winner].n : "",
+    can: s.phase === "open" && !!tm && s.ex.indexOf(k) < 0,
+    out: s.ex.indexOf(k) >= 0,
+    score: tm ? tm.s : 0
+  };
+}
+function paintPhone(){
+  const b = $("#buzz"), msg = $("#pMsg"), who = $("#pWho");
+  who.innerHTML = "";
+  if(myName){ const s = document.createElement("span"); s.textContent = "Вы: "; const bb = document.createElement("b"); bb.textContent = myName; who.append(s, bb); }
+  else who.textContent = "Игра: " + pCode;
+  const idle = (text) => { msg.textContent = text; b.className = "buzz"; b.textContent = "ЖДИТЕ"; };
+  if(pFail){ idle("Нет связи с сервером. Проверьте интернет и обновите страницу."); return; }
+  if(!pBrokerOk){ idle("Подключаюсь к серверу связи…"); return; }
+  if(!lastState){
+    idle(Date.now() - startedAt > 12000 ? "Экран ведущего не отвечает. Проверьте, что он открыт, и код " + pCode : "Жду экран ведущего…");
+    return;
+  }
+  if(Date.now() - lastStateAt > 14000){ idle("Нет сигнала от экрана ведущего…"); return; }
+  const s = derive();
+  $("#pScore").textContent = "Очки: " + s.score;
+  if(s.phase === "open" && s.can){
+    msg.textContent = "Жмите, чтобы ответить!"; b.className = "buzz ready"; b.textContent = pressed ? "…" : "ЖМИ!";
+    if(lastPhase !== "open" && navigator.vibrate) navigator.vibrate([40, 40, 40]);
+  } else if(s.phase === "open" && s.out){
+    msg.textContent = "Вы уже отвечали — ждите"; b.className = "buzz other"; b.textContent = "ЖДИТЕ";
+  } else if(s.phase === "won" && s.mine){
+    msg.textContent = "Вы первые! Отвечайте ведущему"; b.className = "buzz me"; b.textContent = "ВЫ!";
+    if(lastPhase !== "won" && navigator.vibrate) navigator.vibrate([120, 60, 200]);
+  } else if(s.phase === "won"){
+    msg.textContent = "Первыми нажали: " + s.winnerName; b.className = "buzz other"; b.textContent = "ПОЗДНО";
+  } else {
+    msg.textContent = "Ждите вопроса"; b.className = "buzz"; b.textContent = "ЖДИТЕ";
+  }
+  lastPhase = s.phase;
+}
+
+</script>
+</body>
+</html>
