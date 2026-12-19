@@ -69,6 +69,7 @@ input{font:inherit;color:inherit}
 .emo.sm{font-size:clamp(46px,8vw,140px)}
 .mhint{font-size:clamp(16px,2.5vw,42px);color:#dfe3ff;max-width:88%;line-height:1.25;position:relative}
 .mtag:empty,.emo:empty,.mhint:empty,.qtext:empty,.ans:empty,.yr:empty{display:none}
+#pWon .ans{position:relative;font-size:clamp(22px,min(3.6vw,6.5vh),60px);animation:none;text-shadow:none}
 .ans{font-size:clamp(36px,8vw,140px);font-weight:900;line-height:1.05;color:var(--gold);text-shadow:0 0 40px rgba(255,200,61,.55);animation:pop .4s cubic-bezier(.2,1.6,.4,1);max-width:92%;word-break:break-word}
 .yr{font-size:clamp(16px,2.6vw,42px);color:var(--mute)}
 #pWon{gap:.6vh}
@@ -204,6 +205,7 @@ input{font:inherit;color:inherit}
       <div class="mhint" id="wH"></div>
       <div class="qtext" id="wQ" style="position:relative;opacity:.85"></div>
       <div class="note" id="wNote"></div>
+      <div class="ans" id="wAns"></div>
       <div class="first" id="wFirst">Первыми нажали</div>
       <div class="wname" id="wName"></div>
       <div class="timer" id="wTimer">30</div>
@@ -246,7 +248,7 @@ input{font:inherit;color:inherit}
     <button class="cb" id="bQr">▣ QR для входа</button>
     <button class="cb" id="bReset">↺ Сброс</button>
     <button class="cb" id="bFs">⛶ Во весь экран</button>
-    <div class="keys">Пробел или → — следующий фильм · ← назад · Enter — верно · Backspace — неверно · P (З) — пауза таймера · A (Ф) — показать ответ · R — сброс · Q — QR · F — весь экран · H — скрыть панель · клик по команде +очко, Shift+клик −очко</div>
+    <div class="keys">Пробел или → — следующий фильм · ← назад · Enter — верно · Backspace — неверно · P (З) — пауза таймера · A (Ф) — показать ответ (можно во время ответа команды, потом Верно/Неверно) · R — сброс · Q — QR · F — весь экран · H — скрыть панель · клик по команде +очко, Shift+клик −очко</div>
   </div>
 </section>
 
@@ -430,6 +432,12 @@ function nextMovie(step){
 }
 function revealAnswer(){
   if(!cur || revealed) return;
+  if(phase === "won"){            // команда отвечает: показываем ответ, таймер на паузу, оценка остаётся доступной
+    revealed = true;
+    if(!tPaused){ timerLeft = leftMs(); tPaused = true; }
+    tone(740, 0, .12, "sine", .25); tone(988, .1, .2, "sine", .25);
+    broadcast(); render(); return;
+  }
   stopTimer(); queue = [];
   revealed = true; phase = "idle"; winner = null; excluded = new Set(); showLobby = false;
   sndOk(); broadcast(); render();
@@ -500,6 +508,11 @@ function markCorrect(){
 function markWrong(){
   if(phase !== "won") return;
   const t = teams.get(winner);
+  if(revealed){                   // ответ уже показан всем — другим командам передавать нечего, раунд закончен без очков
+    stopTimer(); queue = [];
+    lastNote = "✗ " + t.name + " — неверно";
+    phase = "idle"; winner = null; excluded = new Set(); sndNo(); broadcast(); render(); return;
+  }
   failCurrent("✗ " + t.name + " — неверно", false);
 }
 function resetRound(){ stopTimer(); queue = []; phase = "idle"; winner = null; excluded = new Set(); lastNote = ""; cur = null; revealed = false; question = ""; broadcast(); render(); }
@@ -557,6 +570,7 @@ function render(){
     const nl = t.name.length;
     $("#wName").style.fontSize = nl <= 8 ? "" : nl <= 14 ? "clamp(30px,min(5.6vw,10vh),100px)" : "clamp(26px,min(4.2vw,8vh),76px)";
     $("#wNote").textContent = excluded.size ? lastNote : "";
+    $("#wAns").textContent = (cur && revealed) ? "Ответ: " + cur.title + " · " + cur.year : "";
     $("#wFirst").textContent = excluded.size ? "Право ответа у" : "Первыми нажали · " + (winMs / 1000).toFixed(2) + " с";
     const wait = queue.slice(1).map(e => teams.get(e.k).name);
     $("#wQueue").textContent = wait.length ? "Дальше по очереди: " + wait.join(" → ") : "";
@@ -585,7 +599,7 @@ function render(){
   fitAll();
   $("#bOpen").disabled = (phase === "won");
   $("#bNext").disabled = $("#bPrev").disabled = (phase === "won");
-  $("#bPause").disabled = (phase !== "won"); $("#bPause").textContent = tPaused ? "▶ Продолжить" : "⏸ Пауза";
+  $("#bPause").disabled = (phase !== "won") || revealed; $("#bPause").textContent = tPaused ? "▶ Продолжить" : "⏸ Пауза";
   $("#bAns").disabled = !cur || revealed;
   $("#bOk").disabled = $("#bNo").disabled = (phase !== "won");
 }
