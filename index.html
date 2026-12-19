@@ -71,6 +71,22 @@ input{font:inherit;color:inherit}
 .mtag:empty,.emo:empty,.mhint:empty,.qtext:empty,.ans:empty,.yr:empty{display:none}
 .ans{font-size:clamp(36px,8vw,140px);font-weight:900;line-height:1.05;color:var(--gold);text-shadow:0 0 40px rgba(255,200,61,.55);animation:pop .4s cubic-bezier(.2,1.6,.4,1);max-width:92%;word-break:break-word}
 .yr{font-size:clamp(16px,2.6vw,42px);color:var(--mute)}
+#pWon{gap:.6vh}
+#pWon .emo.sm{font-size:clamp(34px,min(5vw,8.5vh),88px)}
+#pWon .mhint{font-size:clamp(13px,min(1.7vw,3.2vh),30px)}
+#pWon .first{font-size:clamp(12px,min(1.6vw,2.8vh),26px)}
+#pWon .wname{font-size:clamp(36px,min(7.5vw,13vh),130px)}
+#pWon .ms{font-size:clamp(12px,1.3vw,22px)}
+.note{font-size:clamp(13px,min(1.7vw,3.2vh),30px);font-weight:800;color:#ff8aa0;position:relative}
+.note:empty{display:none}
+.timer{position:relative;font-size:clamp(40px,min(7vw,12vh),120px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 30px rgba(255,255,255,.35)}
+.timer.warn{color:var(--gold);text-shadow:0 0 40px rgba(255,200,61,.6)}
+.timer.danger{color:var(--red);text-shadow:0 0 50px rgba(255,45,85,.8);animation:pulse .5s ease-in-out infinite}
+.timer.paused{opacity:.55;animation:none}
+.tbar{position:relative;width:min(60vw,900px);height:clamp(8px,1.1vh,14px);border-radius:99px;background:rgba(255,255,255,.15);overflow:hidden}
+.tbar i{display:block;height:100%;width:100%;border-radius:99px;background:var(--green);transition:width .12s linear,background .3s}
+.tbar.warn i{background:var(--gold)}
+.tbar.danger i{background:var(--red)}
 .ctl select{padding:12px;border-radius:12px;border:1px solid var(--line);background:#1b1d44;color:var(--ink)}
 .ctl label.pill{display:flex;align-items:center;gap:8px}
 
@@ -176,6 +192,7 @@ input{font:inherit;color:inherit}
       <div class="emo" id="oE"></div>
       <div class="mhint" id="oH"></div>
       <div class="qtext" id="oQ"></div>
+      <div class="note" id="oNote"></div>
       <div class="go">ЖМИТЕ!</div>
       <div class="hint">Кто первый нажмёт кнопку на телефоне — отвечает</div>
     </div>
@@ -186,9 +203,13 @@ input{font:inherit;color:inherit}
       <div class="emo sm" id="wE"></div>
       <div class="mhint" id="wH"></div>
       <div class="qtext" id="wQ" style="position:relative;opacity:.85"></div>
-      <div class="first">Первыми нажали</div>
+      <div class="note" id="wNote"></div>
+      <div class="first" id="wFirst">Первыми нажали</div>
       <div class="wname" id="wName"></div>
-      <div class="ms" id="wMs"></div>
+      <div class="timer" id="wTimer">30</div>
+      <div class="tbar" id="wBar"><i></i></div>
+      <div class="mhint" id="wQueue"></div>
+      
     </div>
 
     <div class="panel" id="pIdle">
@@ -213,9 +234,11 @@ input{font:inherit;color:inherit}
     </select>
     <label class="pill"><input type="checkbox" id="shuf"> Вперемешку</label>
     <label class="pill">Очки <input type="number" id="pts" value="1" min="1" max="99"></label>
+    <label class="pill">⏱ <input type="number" id="tsec" value="30" min="5" max="300"> с</label>
     <button class="cb" id="bPrev">◀ Назад</button>
     <button class="cb go" id="bNext">🎬 Следующий фильм</button>
     <button class="cb" id="bAns">👁 Ответ</button>
+    <button class="cb" id="bPause" disabled>⏸ Пауза</button>
     <button class="cb ok" id="bOk" disabled>✓ Верно</button>
     <button class="cb no" id="bNo" disabled>✗ Неверно</button>
     <input type="text" id="qIn" placeholder="Текст своего вопроса" style="min-width:160px;max-width:220px">
@@ -223,7 +246,7 @@ input{font:inherit;color:inherit}
     <button class="cb" id="bQr">▣ QR для входа</button>
     <button class="cb" id="bReset">↺ Сброс</button>
     <button class="cb" id="bFs">⛶ Во весь экран</button>
-    <div class="keys">Пробел или → — следующий фильм · ← назад · Enter — верно · Backspace — неверно · A (Ф) — показать ответ · R — сброс · Q — QR · F — весь экран · H — скрыть панель · клик по команде +очко, Shift+клик −очко</div>
+    <div class="keys">Пробел или → — следующий фильм · ← назад · Enter — верно · Backspace — неверно · P (З) — пауза таймера · A (Ф) — показать ответ · R — сброс · Q — QR · F — весь экран · H — скрыть панель · клик по команде +очко, Shift+клик −очко</div>
   </div>
 </section>
 
@@ -281,6 +304,11 @@ const sndBuzz = () => { tone(880, 0, .18, "square", .35); tone(1175, .16, .35, "
 const sndOpen = () => { tone(660, 0, .12, "sine", .3); tone(990, .1, .2, "sine", .3); };
 const sndOk   = () => { tone(523, 0, .12, "triangle", .4); tone(659, .12, .12, "triangle", .4); tone(784, .24, .3, "triangle", .4); };
 const sndNo   = () => { tone(220, 0, .35, "sawtooth", .3); };
+const sndTick = () => { tone(1000, 0, .07, "square", .12); };
+const sndTimeUp = () => {
+  [0, .32, .64, .96].forEach((t, i) => { tone(i % 2 ? 700 : 1000, t, .28, "square", .9); tone(i % 2 ? 350 : 500, t, .28, "sawtooth", .6); });
+  tone(380, 1.3, .9, "square", .95); tone(190, 1.3, .9, "sawtooth", .8);
+};
 
 /* ---------- связь через MQTT-брокер ---------- */
 let mq = null;
@@ -328,6 +356,58 @@ let lastNote = "";
 let showLobby = true;
 const MOVIES = [{"cat":"ЗАРУБЕЖНЫЙ ФИЛЬМ","emoji":"🚢🧊💔","hint":"Роскошный лайнер, айсберг и любовь на разных палубах.","title":"Титаник","year":"1997 год"},{"cat":"СОВЕТСКИЙ ФИЛЬМ","emoji":"💎🦵🚢","hint":"Скромный семьянин по ошибке становится курьером контрабандистов.","title":"Бриллиантовая рука","year":"1968 год"},{"cat":"МУЛЬТФИЛЬМ","emoji":"🐺🐰🏃","hint":"Хулиган-волк и ловкий заяц бесконечно гоняются друг за другом.","title":"Ну, погоди!","year":"1969 год"},{"cat":"КАЗАХСКИЙ ФИЛЬМ","emoji":"👸🎶🐎","hint":"Легенда о красавице и влюблённом в неё певце-акыне.","title":"Кыз-Жибек","year":"1970 год"},{"cat":"ЗАРУБЕЖНЫЙ ФИЛЬМ","emoji":"🏃🦐🍫","hint":"Простодушный парень из Алабамы случайно оказывается свидетелем главных событий ХХ века в США.","title":"Форрест Гамп","year":"1994 год"},{"cat":"СОВЕТСКИЙ ФИЛЬМ","emoji":"🎬🔨📚","hint":"Три комедийные истории о находчивом студенте-очкарике.","title":"Операция «Ы» и другие приключения Шурика","year":"1965 год"},{"cat":"МУЛЬТФИЛЬМ","emoji":"🐻🍯🎈","hint":"Медвежонок обожает мёд и ходит в гости к ослику.","title":"Винни-Пух","year":"1969 год"},{"cat":"КАЗАХСКИЙ ФИЛЬМ","emoji":"👦🌾🏡","hint":"История мальчика из аула, взрослеющего в трудные годы.","title":"Меня зовут Кожа","year":"1963 год"},{"cat":"ЗАРУБЕЖНЫЙ ФИЛЬМ","emoji":"💊🕶️💻","hint":"Выбор между красной и синей таблетками меняет представление о реальности.","title":"Матрица","year":"1999 год"},{"cat":"СОВЕТСКИЙ ФИЛЬМ","emoji":"👰🏔️🐏","hint":"Невесту похищают по горским обычаям, а студент-фольклорист спешит на помощь.","title":"Кавказская пленница, или Новые приключения Шурика","year":"1967 год"},{"cat":"МУЛЬТФИЛЬМ","emoji":"🐱🐕📮","hint":"Мальчик, кот и пёс живут в деревне вместе с почтальоном.","title":"Трое из Простоквашино","year":"1978 год"},{"cat":"КАЗАХСКИЙ ФИЛЬМ","emoji":"🌅🐎🌾","hint":"Драма о первых годах новой власти в казахской степи.","title":"Тревожное утро","year":"1966 год"},{"cat":"ЗАРУБЕЖНЫЙ ФИЛЬМ","emoji":"⚔️🏛️🦁","hint":"Полководец, ставший рабом, сражается на арене Рима.","title":"Гладиатор","year":"2000 год"},{"cat":"СОВЕТСКИЙ ФИЛЬМ","emoji":"🪖🧸🏺","hint":"Воспитатель детсада как две капли воды похож на опасного преступника.","title":"Джентльмены удачи","year":"1971 год"},{"cat":"МУЛЬТФИЛЬМ","emoji":"🐵🍊📦","hint":"Странный зверёк из ящика с апельсинами ищет друзей.","title":"Чебурашка","year":"1971 год"},{"cat":"КАЗАХСКИЙ ФИЛЬМ","emoji":"💉🎸🌃","hint":"Культовая драма конца 1980-х с рок-музыкантом в главной роли.","title":"Игла","year":"1988 год"},{"cat":"ЗАРУБЕЖНЫЙ ФИЛЬМ","emoji":"💍🌋🧙","hint":"Маленький хоббит несёт опасное кольцо к огненной горе.","title":"Властелин колец: Братство кольца","year":"2001 год"},{"cat":"СОВЕТСКИЙ ФИЛЬМ","emoji":"⏳👑📺","hint":"Машина времени меняет местами управдома и царя.","title":"Иван Васильевич меняет профессию","year":"1973 год"},{"cat":"МУЛЬТФИЛЬМ","emoji":"🎸🐴🐓","hint":"Бродячий трубадур и его друзья-звери мечтают о славе артистов.","title":"Бременские музыканты","year":"1969 год"},{"cat":"КАЗАХСКИЙ ФИЛЬМ","emoji":"🎖️🐎🏜️","hint":"Красные бойцы охотятся за белым атаманом в степях Семиречья.","title":"Конец атамана","year":"1970 год"},{"cat":"ЗАРУБЕЖНЫЙ ФИЛЬМ","emoji":"⚡🦉🧙","hint":"Мальчик со шрамом на лбу узнаёт, что он волшебник.","title":"Гарри Поттер и философский камень","year":"2001 год"},{"cat":"СОВЕТСКИЙ ФИЛЬМ","emoji":"🛁🎄🚆","hint":"Новогодняя ночь, баня и перепутанный город.","title":"Ирония судьбы, или С лёгким паром!","year":"1975 год"},{"cat":"МУЛЬТФИЛЬМ","emoji":"🐺🐅🌴","hint":"Человеческий детёныш растёт в джунглях среди зверей.","title":"Маугли","year":"1967 год"},{"cat":"КАЗАХСКИЙ ФИЛЬМ","emoji":"🔫⛰️🐎","hint":"Приключенческая драма о схватке с бандой в горах.","title":"Выстрел на перевале Караш","year":"1968 год"},{"cat":"ЗАРУБЕЖНЫЙ ФИЛЬМ","emoji":"🏴‍☠️⚓🦜","hint":"Капитан-пройдоха гонится за проклятым золотом.","title":"Пираты Карибского моря: Проклятие «Чёрной жемчужины»","year":"2003 год"},{"cat":"СОВЕТСКИЙ ФИЛЬМ","emoji":"👓📊💼","hint":"Робкий статистик и строгий директор в комедии о любви.","title":"Служебный роман","year":"1977 год"},{"cat":"МУЛЬТФИЛЬМ","emoji":"🏠🚁🍰","hint":"Озорной толстячок с пропеллером живёт на крыше.","title":"Малыш и Карлсон","year":"1968 год"},{"cat":"КАЗАХСКИЙ ФИЛЬМ","emoji":"🏹🐎🏞️","hint":"Эпос о юном воине, которому предстоит объединить племена против врага.","title":"Кочевник","year":"2005 год"},{"cat":"ЗАРУБЕЖНЫЙ ФИЛЬМ","emoji":"🦇🃏🌃","hint":"Хаос в Готэме устраивает злодей с гримом и шрамами.","title":"Тёмный рыцарь","year":"2008 год"},{"cat":"СОВЕТСКИЙ ФИЛЬМ","emoji":"🏙️💧👩","hint":"Три провинциальные подруги покоряют столицу.","title":"Москва слезам не верит","year":"1979 год"},{"cat":"МУЛЬТФИЛЬМ","emoji":"🐘❄️🛶","hint":"Малыш-мамонт плывёт на льдине искать маму.","title":"Мама для мамонтёнка","year":"1977 год"},{"cat":"КАЗАХСКИЙ ФИЛЬМ","emoji":"🥊💵🚗","hint":"Лихие 90-е: молодой спортсмен становится бандитом.","title":"Рэкетир","year":"2007 год"},{"cat":"ЗАРУБЕЖНЫЙ ФИЛЬМ","emoji":"🌌🔵🌳","hint":"Человек в чужом теле защищает синюю расу на далёкой луне.","title":"Аватар","year":"2009 год"},{"cat":"СОВЕТСКИЙ ФИЛЬМ","emoji":"☀️🏜️🔫","hint":"Красноармеец охраняет женщин, оставшихся от банды басмачей.","title":"Белое солнце пустыни","year":"1970 год"},{"cat":"МУЛЬТФИЛЬМ","emoji":"🦁🌅👑","hint":"Львёнок бежит из родных земель после гибели отца.","title":"Король Лев","year":"1994 год"},{"cat":"КАЗАХСКИЙ ФИЛЬМ","emoji":"🌷⚓🏕️","hint":"Бывший моряк возвращается в степь и мечтает о своей юрте и семье.","title":"Тюльпан","year":"2008 год"},{"cat":"ЗАРУБЕЖНЫЙ ФИЛЬМ","emoji":"🌀💤🏙️","hint":"Воры проникают в сны, чтобы подсадить идею.","title":"Начало","year":"2010 год"},{"cat":"СОВЕТСКИЙ ФИЛЬМ","emoji":"❄️🕵️🌷","hint":"Советский разведчик работает в самом сердце вражеской ставки.","title":"Семнадцать мгновений весны","year":"1973 год"},{"cat":"МУЛЬТФИЛЬМ","emoji":"👹🐴🏰","hint":"Зелёный великан спасает принцессу ради своего болота.","title":"Шрек","year":"2001 год"},{"cat":"КАЗАХСКИЙ ФИЛЬМ","emoji":"🎁🚂👦","hint":"Депортированного мальчика приютил старик-казах.","title":"Подарок Сталину","year":"2008 год"},{"cat":"ЗАРУБЕЖНЫЙ ФИЛЬМ","emoji":"🚀🌌🕰️","hint":"Пилоты летят сквозь червоточину ради спасения человечества.","title":"Интерстеллар","year":"2014 год"},{"cat":"СОВЕТСКИЙ ФИЛЬМ","emoji":"🚁🏔️🗣️","hint":"Грузинский лётчик ищет счастье в Москве и находит друга.","title":"Мимино","year":"1977 год"},{"cat":"МУЛЬТФИЛЬМ","emoji":"❄️⛄👑","hint":"Сестра со льдом в руках случайно замораживает королевство.","title":"Холодное сердце","year":"2013 год"},{"cat":"КАЗАХСКИЙ ФИЛЬМ","emoji":"👰🐪🏜️","hint":"Тихая драма о судьбе молодой невестки в казахской степи.","title":"Келин","year":"2008 год"},{"cat":"ЗАРУБЕЖНЫЙ ФИЛЬМ","emoji":"🛡️🔨🦸","hint":"Команда супергероев собирается, чтобы отразить вторжение.","title":"Мстители","year":"2012 год"},{"cat":"СОВЕТСКИЙ ФИЛЬМ","emoji":"🐦❤️🏡","hint":"Деревенский мужчина съездил на курорт, и жизнь семьи перевернулась.","title":"Любовь и голуби","year":"1984 год"},{"cat":"МУЛЬТФИЛЬМ","emoji":"🐠🌊🦈","hint":"Рыба-клоун пересекает океан, чтобы найти сына.","title":"В поисках Немо","year":"2003 год"},{"cat":"КАЗАХСКИЙ ФИЛЬМ","emoji":"👴🐴🌄","hint":"Притча о старике, степи и неотвратимости судьбы.","title":"Шал","year":"2012 год"},{"cat":"ЗАРУБЕЖНЫЙ ФИЛЬМ","emoji":"🤡🪜🌃","hint":"Неудачливый комик превращается в символ хаоса.","title":"Джокер","year":"2019 год"},{"cat":"СОВЕТСКИЙ ФИЛЬМ","emoji":"🚰🎸🚕","hint":"Сантехник-гуляка встречает девушку, которая заставляет его задуматься.","title":"Афоня","year":"1975 год"},{"cat":"МУЛЬТФИЛЬМ","emoji":"🦣🦥🐯","hint":"Мамонт, ленивец и саблезубый тигр несут найдёныша к его племени.","title":"Ледниковый период","year":"2002 год"},{"cat":"КАЗАХСКИЙ ФИЛЬМ","emoji":"🎒🏚️📓","hint":"Подросток из деревенской школы сталкивается с жестокой иерархией.","title":"Уроки гармонии","year":"2013 год"},{"cat":"ЗАРУБЕЖНЫЙ ФИЛЬМ","emoji":"🤖🔫🕶️","hint":"Робот из будущего приходит защитить мальчика.","title":"Терминатор 2: Судный день","year":"1991 год"},{"cat":"СОВЕТСКИЙ ФИЛЬМ","emoji":"🐶🔬🎩","hint":"Профессор превращает дворнягу в человека.","title":"Собачье сердце","year":"1988 год"},{"cat":"МУЛЬТФИЛЬМ","emoji":"🦁🦓🦒","hint":"Зверей из нью-йоркского зоопарка выбрасывает на далёкий остров.","title":"Мадагаскар","year":"2005 год"},{"cat":"КАЗАХСКИЙ ФИЛЬМ","emoji":"🗡️🏇🛡️","hint":"Исторический боевик о воинах, защищающих степь от врага.","title":"Жаужурек мың бала","year":"2011 год"},{"cat":"ЗАРУБЕЖНЫЙ ФИЛЬМ","emoji":"🚗⚡⏰","hint":"Школьник отправляется в прошлое на необычной машине.","title":"Назад в будущее","year":"1985 год"},{"cat":"СОВЕТСКИЙ ФИЛЬМ","emoji":"🏠🎶🥂","hint":"Комедия о жильцах старого московского дома.","title":"Покровские ворота","year":"1982 год"},{"cat":"МУЛЬТФИЛЬМ","emoji":"🚗🏁🏜️","hint":"Гоночная машина застревает в тихом городке на трассе.","title":"Тачки","year":"2006 год"},{"cat":"КАЗАХСКИЙ ФИЛЬМ","emoji":"🏭🔥📚","hint":"Биографическая драма о молодости будущего первого президента Казахстана.","title":"Путь лидера","year":"2014 год"},{"cat":"ЗАРУБЕЖНЫЙ ФИЛЬМ","emoji":"🦖🧬🚙","hint":"Остров с оживлёнными динозаврами выходит из-под контроля.","title":"Парк Юрского периода","year":"1993 год"},{"cat":"СОВЕТСКИЙ ФИЛЬМ","emoji":"🚀👧⏳","hint":"Школьник знакомится с девочкой из XXI века.","title":"Гостья из будущего","year":"1985 год"},{"cat":"МУЛЬТФИЛЬМ","emoji":"🐼🥋🍜","hint":"Неуклюжий любитель лапши становится великим воином.","title":"Кунг-фу Панда","year":"2008 год"},{"cat":"КАЗАХСКИЙ ФИЛЬМ","emoji":"🛣️👩‍🦳🏠","hint":"Драма о возвращении к матери и семейным корням.","title":"Дорога к матери","year":"2016 год"},{"cat":"ЗАРУБЕЖНЫЙ ФИЛЬМ","emoji":"🏠👦🎄","hint":"Мальчика забыли на Рождество, и он защищает дом от воришек.","title":"Один дома","year":"1990 год"},{"cat":"СОВЕТСКИЙ ФИЛЬМ","emoji":"🦆🏇🌕","hint":"Комедия о бароне, прославившемся невероятными историями.","title":"Тот самый Мюнхгаузен","year":"1979 год"},{"cat":"МУЛЬТФИЛЬМ","emoji":"🤠🚀🧸","hint":"Игрушки оживают, как только хозяин выходит из комнаты.","title":"История игрушек","year":"1995 год"},{"cat":"КАЗАХСКИЙ ФИЛЬМ","emoji":"❄️🧳👶","hint":"Молодая мигрантка борется за выживание в холодной Москве.","title":"Айка","year":"2018 год"},{"cat":"ЗАРУБЕЖНЫЙ ФИЛЬМ","emoji":"⚔️🌌🤖","hint":"Юноша с фермы, принцесса и контрабандист против космической империи.","title":"Звёздные войны: Новая надежда","year":"1977 год"},{"cat":"СОВЕТСКИЙ ФИЛЬМ","emoji":"🕵️🔍🎻","hint":"Сыщик со скрипкой и верный доктор расследуют лондонские дела.","title":"Приключения Шерлока Холмса и доктора Ватсона","year":"1979 год"},{"cat":"МУЛЬТФИЛЬМ","emoji":"🧠😡😢","hint":"Эмоции в голове девочки управляют её жизнью.","title":"Головоломка","year":"2015 год"},{"cat":"КАЗАХСКИЙ ФИЛЬМ","emoji":"💞🌫️🏜️","hint":"Трагикомичная история любви в степи с налётом абсурда.","title":"Ласковое безразличие мира","year":"2018 год"},{"cat":"ЗАРУБЕЖНЫЙ ФИЛЬМ","emoji":"🕴️🍝🔫","hint":"Сага о могущественной итало-американской мафиозной семье.","title":"Крёстный отец","year":"1972 год"},{"cat":"СОВЕТСКИЙ ФИЛЬМ","emoji":"⚔️🎖️🐴","hint":"Юный гасконец и три королевских гвардейца против кардинала.","title":"Д’Артаньян и три мушкетёра","year":"1978 год"},{"cat":"МУЛЬТФИЛЬМ","emoji":"🏹🐲🐎","hint":"Молодой богатырь на коне спасает Киев от змея.","title":"Алёша Попович и Тугарин Змей","year":"2004 год"},{"cat":"КАЗАХСКИЙ ФИЛЬМ","emoji":"👑⚔️🏇","hint":"Историческая драма о царице-воительнице, победившей персидского царя.","title":"Томирис","year":"2019 год"},{"cat":"ЗАРУБЕЖНЫЙ ФИЛЬМ","emoji":"🔒⛓️🪨","hint":"Банкир, осуждённый за убийство, годами готовит побег.","title":"Побег из Шоушенка","year":"1994 год"},{"cat":"СОВЕТСКИЙ ФИЛЬМ","emoji":"🪄🏨🧙","hint":"Сотрудники НИИ магии справляются с чудесами в новогоднюю ночь.","title":"Чародеи","year":"1982 год"},{"cat":"МУЛЬТФИЛЬМ","emoji":"💀🎸🌼","hint":"Мальчик попадает в яркую страну мёртвых в праздник.","title":"Тайна Коко","year":"2017 год"},{"cat":"КАЗАХСКИЙ ФИЛЬМ","emoji":"📜🖋️🐎","hint":"Биография великого казахского поэта и мыслителя.","title":"Абай","year":"1995 год"}];
 let deck = [], di = -1, cur = null, revealed = false;
+let queue = [];                       // очередь нажавших: [{k, ms}], queue[0] — тот, кто сейчас отвечает
+let timerEnd = 0, timerLeft = 0, timerDur = 30000, tPaused = false, tInt = null, lastSec = -1;
+function readDur(){ return Math.max(5, Math.min(300, parseInt($("#tsec").value) || 30)) * 1000; }
+function leftMs(){ return tPaused ? timerLeft : Math.max(0, timerEnd - performance.now()); }
+function startTimer(){
+  stopTimer(); timerDur = readDur(); timerLeft = timerDur; tPaused = false; timerEnd = performance.now() + timerDur; lastSec = -1;
+  tInt = setInterval(tickTimer, 100); renderTimer();
+}
+function stopTimer(){ clearInterval(tInt); tInt = null; tPaused = false; timerLeft = 0; }
+function togglePause(){
+  if(phase !== "won" || !tInt) return;
+  if(tPaused){ tPaused = false; timerEnd = performance.now() + timerLeft; }
+  else { timerLeft = leftMs(); tPaused = true; }
+  broadcast(); render();
+}
+function renderTimer(){
+  if(phase !== "won") return;
+  const l = leftMs(), sec = Math.ceil(l / 1000), el = $("#wTimer"), bar = $("#wBar");
+  el.textContent = sec;
+  const cls = sec <= 5 ? "danger" : sec <= 10 ? "warn" : "";
+  el.className = "timer" + (cls ? " " + cls : "") + (tPaused ? " paused" : "");
+  bar.className = "tbar" + (cls ? " " + cls : "");
+  bar.firstElementChild.style.width = Math.max(0, Math.min(100, l / timerDur * 100)) + "%";
+}
+function tickTimer(){
+  if(phase !== "won"){ stopTimer(); return; }
+  renderTimer();
+  if(tPaused) return;
+  const l = leftMs(), sec = Math.ceil(l / 1000);
+  if(sec !== lastSec){ lastSec = sec; if(sec <= 5 && sec > 0) sndTick(); }
+  if(l <= 0) timeUp();
+}
+function timeUp(){
+  if(phase !== "won") return;
+  const t = teams.get(winner);
+  sndTimeUp();
+  failCurrent("⏱ Время вышло: " + t.name, true);
+}
+function failCurrent(note, loud){
+  stopTimer();
+  excluded.add(winner); lastNote = note; winner = null;
+  queue = queue.filter(e => !excluded.has(e.k));
+  if(!loud) sndNo();
+  if(queue.length){
+    winner = queue[0].k; winMs = queue[0].ms; phase = "won"; startTimer();
+  } else {
+    const free = [...teams.keys()].filter(k => !excluded.has(k) && isOn(teams.get(k)));
+    if(free.length){ phase = "open"; openedAt = performance.now(); if(!loud) sndOpen(); }
+    else { phase = "idle"; revealed = !!cur; lastNote += " · отвечать больше некому"; }
+  }
+  broadcast(); render();
+}
 function buildDeck(){
   const c = $("#cat").value;
   let a = MOVIES.filter(m => c === "all" || m.cat === c);
@@ -335,6 +415,7 @@ function buildDeck(){
   deck = a; di = -1; cur = null; revealed = false;
 }
 function startRound(){
+  stopTimer(); queue = [];
   excluded = new Set(); winner = null; phase = "open"; showLobby = false; openedAt = performance.now(); lastNote = "";
   sndOpen(); broadcast(); render();
 }
@@ -349,6 +430,7 @@ function nextMovie(step){
 }
 function revealAnswer(){
   if(!cur || revealed) return;
+  stopTimer(); queue = [];
   revealed = true; phase = "idle"; winner = null; excluded = new Set(); showLobby = false;
   sndOk(); broadcast(); render();
 }
@@ -385,9 +467,12 @@ function onMsg(m){
   const wasOn = isOn(t);
   t.seen.set(String(m.cid), Date.now());
   if(m.t === "press"){
-    if(phase === "open" && !excluded.has(k)){
-      phase = "won"; winner = k; winMs = Math.round(performance.now() - openedAt);
-      sndBuzz(); broadcast(); render();
+    if((phase === "open" || phase === "won") && !excluded.has(k) && !queue.some(e => e.k === k)){
+      queue.push({ k, ms: Math.round(performance.now() - openedAt) });
+      if(phase === "open"){
+        phase = "won"; winner = k; winMs = queue[0].ms; startTimer(); sndBuzz();
+      }
+      broadcast(); render();
     } else { broadcast(); }
   } else if(m.t === "hello" || isNew || !wasOn){
     broadcast(); render();
@@ -395,7 +480,8 @@ function onMsg(m){
 }
 function snapshot(){
   const tm = {}; teams.forEach((t, k) => tm[k] = { n: t.name, s: t.score });
-  return { t: "S", phase, winner, ex: [...excluded], teams: tm, ts: Date.now() };
+  return { t: "S", phase, winner, ex: [...excluded], teams: tm, q: queue.map(e => e.k),
+    left: phase === "won" && tInt ? Math.round(leftMs()) : null, pz: tPaused, ts: Date.now() };
 }
 function broadcast(){ if(brokerOk) pub(baseTopic() + "/down", snapshot()); }
 
@@ -408,17 +494,15 @@ function markCorrect(){
   if(phase !== "won") return;
   const t = teams.get(winner); const p = Math.max(1, parseInt($("#pts").value) || 1);
   t.score += p; lastNote = "✓ " + t.name + " +" + p;
+  stopTimer(); queue = [];
   phase = "idle"; winner = null; excluded = new Set(); revealed = !!cur; sndOk(); broadcast(); render();
 }
 function markWrong(){
   if(phase !== "won") return;
-  const t = teams.get(winner); excluded.add(winner); lastNote = "✗ " + t.name + " — неверно";
-  winner = null; sndNo();
-  const free = [...teams.keys()].filter(k => !excluded.has(k) && isOn(teams.get(k)));
-  if(free.length){ phase = "open"; openedAt = performance.now(); sndOpen(); } else { phase = "idle"; revealed = !!cur; lastNote += " · отвечать больше некому"; }
-  broadcast(); render();
+  const t = teams.get(winner);
+  failCurrent("✗ " + t.name + " — неверно", false);
 }
-function resetRound(){ phase = "idle"; winner = null; excluded = new Set(); lastNote = ""; cur = null; revealed = false; question = ""; broadcast(); render(); }
+function resetRound(){ stopTimer(); queue = []; phase = "idle"; winner = null; excluded = new Set(); lastNote = ""; cur = null; revealed = false; question = ""; broadcast(); render(); }
 
 function drawLobby(){
   const base = location.protocol === "file:" ? "" : location.origin + location.pathname;
@@ -446,6 +530,14 @@ function chipEl(t, cls){
   return d;
 }
 
+function fitPanel(el){
+  el.style.transform = ""; el.style.justifyContent = "flex-start";
+  const sh = el.scrollHeight, ch = el.clientHeight;
+  el.style.justifyContent = "";
+  if(sh > ch + 1) el.style.transform = "scale(" + Math.max(.4, ch / sh * .97).toFixed(3) + ")";
+}
+function fitAll(){ ["pOpen","pWon","pIdle"].forEach(id => { const el = $("#" + id); if(el.classList.contains("on")) fitPanel(el); }); }
+window.addEventListener("resize", () => { if($("#host").classList.contains("on")) fitAll(); });
 function render(){
   const online = [...teams.values()].filter(isOn).length;
   $("#hCount").textContent = online;
@@ -456,12 +548,19 @@ function render(){
   if(phase === "open"){
     $("#pOpen").classList.add("on"); $("#oQ").textContent = q;
     $("#oTag").textContent = tag; $("#oE").textContent = cur ? cur.emoji : ""; $("#oH").textContent = hint;
+    $("#oNote").textContent = excluded.size ? lastNote : "";
   } else if(phase === "won"){
     const t = teams.get(winner);
     $("#pWon").classList.add("on"); $("#wQ").textContent = q;
     $("#wTag").textContent = tag; $("#wE").textContent = cur ? cur.emoji : ""; $("#wH").textContent = hint;
     $("#wName").textContent = t.name; $("#pWon").style.setProperty("--wc", t.color);
-    $("#wMs").textContent = "через " + (winMs / 1000).toFixed(2) + " с после открытия";
+    const nl = t.name.length;
+    $("#wName").style.fontSize = nl <= 8 ? "" : nl <= 14 ? "clamp(30px,min(5.6vw,10vh),100px)" : "clamp(26px,min(4.2vw,8vh),76px)";
+    $("#wNote").textContent = excluded.size ? lastNote : "";
+    $("#wFirst").textContent = excluded.size ? "Право ответа у" : "Первыми нажали · " + (winMs / 1000).toFixed(2) + " с";
+    const wait = queue.slice(1).map(e => teams.get(e.k).name);
+    $("#wQueue").textContent = wait.length ? "Дальше по очереди: " + wait.join(" → ") : "";
+    renderTimer();
   } else if(showLobby){
     $("#pLobby").classList.add("on");
   } else {
@@ -483,12 +582,14 @@ function render(){
   });
   const lc = $("#lobbyChips"); lc.innerHTML = "";
   teams.forEach(t => { if(isOn(t)) lc.appendChild(chipEl(t, "")); });
+  fitAll();
   $("#bOpen").disabled = (phase === "won");
   $("#bNext").disabled = $("#bPrev").disabled = (phase === "won");
+  $("#bPause").disabled = (phase !== "won"); $("#bPause").textContent = tPaused ? "▶ Продолжить" : "⏸ Пауза";
   $("#bAns").disabled = !cur || revealed;
   $("#bOk").disabled = $("#bNo").disabled = (phase !== "won");
 }
-$("#bNext").onclick = () => nextMovie(1); $("#bPrev").onclick = () => nextMovie(-1); $("#bAns").onclick = revealAnswer;
+$("#bPause").onclick = togglePause; $("#bNext").onclick = () => nextMovie(1); $("#bPrev").onclick = () => nextMovie(-1); $("#bAns").onclick = revealAnswer;
 $("#cat").onchange = $("#shuf").onchange = () => { buildDeck(); resetRound(); toast("Категория выбрана: " + deck.length + " вопросов"); };
 $("#bOpen").onclick = openRound; $("#bOk").onclick = markCorrect; $("#bNo").onclick = markWrong;
 $("#bQr").onclick = () => { if(phase === "won") return; showLobby = !showLobby; render(); };
@@ -504,6 +605,7 @@ window.addEventListener("keydown", e => {
   else if(k === "enter"){ markCorrect(); }
   else if(k === "backspace" || k === "x" || k === "ч"){ markWrong(); }
   else if(k === "r" || k === "к"){ resetRound(); }
+  else if(k === "p" || k === "з"){ togglePause(); }
   else if(k === "q" || k === "й"){ if(phase !== "won"){ showLobby = !showLobby; render(); } }
   else if(k === "h" || k === "р"){ $("#ctl").classList.toggle("hide"); }
   else if(k === "f" || k === "а"){ toggleFs(); }
@@ -514,7 +616,7 @@ window.addEventListener("keydown", e => {
    ====================================================== */
 let myName = "", cid = rnd(8), pCode = "";
 let pBrokerOk = false, pFail = false, lastState = null, lastStateAt = 0, startedAt = 0;
-let pressed = false, pressT = null, lastPhase = "";
+let pressed = false, pressT = null, lastPhase = "", lastMine = false;
 
 function send(m){ pub(NS + pCode + "/up", Object.assign({ cid, name: myName }, m)); }
 
@@ -537,12 +639,12 @@ function startPhone(code, bIdx){
       if(m.t !== "S" || !m.teams) return;
       lastState = m; lastStateAt = Date.now();
       const d = derive();
-      if(d.phase !== "open") pressed = false;
+      if(!(d.phase === "open" && d.can) && !d.canQueue) pressed = false;
       paintPhone();
     }
   });
   setInterval(() => { if(pBrokerOk && myName) send({ t: "hb" }); paintPhone(); }, 4000);
-  setInterval(paintPhone, 1500);
+  setInterval(paintPhone, 500);
   $("#nameForm").onsubmit = ev => {
     ev.preventDefault();
     const n = cleanName($("#nameIn").value); if(!n) return;
@@ -554,7 +656,7 @@ function startPhone(code, bIdx){
   $("#buzz").addEventListener("pointerdown", ev => {
     ev.preventDefault();
     const d = lastState ? derive() : null;
-    if(!d || !d.can || pressed || !pBrokerOk) return;
+    if(!d || !(d.can || d.canQueue) || pressed || !pBrokerOk) return;
     pressed = true;
     if(navigator.vibrate) navigator.vibrate(60);
     send({ t: "press" });
@@ -563,10 +665,13 @@ function startPhone(code, bIdx){
   });
 }
 function derive(){
-  const s = lastState, k = keyOf(myName), tm = s.teams[k];
+  const s = lastState, k = keyOf(myName), tm = s.teams[k], q = s.q || [], qi = q.indexOf(k);
   return {
     phase: s.phase,
     mine: s.winner === k,
+    canQueue: s.phase === "won" && !!tm && s.winner !== k && qi < 0 && s.ex.indexOf(k) < 0,
+    inQ: qi > 0, qpos: qi,
+    left: s.left == null ? null : (s.pz ? s.left : s.left - (Date.now() - lastStateAt)),
     winnerName: s.winner && s.teams[s.winner] ? s.teams[s.winner].n : "",
     can: s.phase === "open" && !!tm && s.ex.indexOf(k) < 0,
     out: s.ex.indexOf(k) >= 0,
@@ -594,14 +699,22 @@ function paintPhone(){
   } else if(s.phase === "open" && s.out){
     msg.textContent = "Вы уже отвечали — ждите"; b.className = "buzz other"; b.textContent = "ЖДИТЕ";
   } else if(s.phase === "won" && s.mine){
-    msg.textContent = "Вы первые! Отвечайте ведущему"; b.className = "buzz me"; b.textContent = "ВЫ!";
-    if(lastPhase !== "won" && navigator.vibrate) navigator.vibrate([120, 60, 200]);
+    const sec = s.left == null ? null : Math.max(0, Math.ceil(s.left / 1000));
+    msg.textContent = sec == null ? "Отвечайте ведущему!" : "Отвечайте ведущему! Осталось " + sec + " с";
+    b.className = "buzz me"; b.textContent = sec == null ? "ВЫ!" : sec;
+    if(!lastMine && navigator.vibrate) navigator.vibrate([120, 60, 200]);
+  } else if(s.phase === "won" && s.canQueue){
+    msg.textContent = "Отвечает: " + s.winnerName + ". Жмите — встанете в очередь!"; b.className = "buzz ready"; b.textContent = pressed ? "…" : "В ОЧЕРЕДЬ";
+  } else if(s.phase === "won" && s.inQ){
+    msg.textContent = "Вы в очереди. Отвечает: " + s.winnerName; b.className = "buzz other"; b.textContent = "№" + s.qpos;
+  } else if(s.phase === "won" && s.out){
+    msg.textContent = "Вы уже отвечали. Отвечает: " + s.winnerName; b.className = "buzz other"; b.textContent = "ЖДИТЕ";
   } else if(s.phase === "won"){
-    msg.textContent = "Первыми нажали: " + s.winnerName; b.className = "buzz other"; b.textContent = "ПОЗДНО";
+    msg.textContent = "Отвечает: " + s.winnerName; b.className = "buzz other"; b.textContent = "ЖДИТЕ";
   } else {
     msg.textContent = "Ждите вопроса"; b.className = "buzz"; b.textContent = "ЖДИТЕ";
   }
-  lastPhase = s.phase;
+  lastPhase = s.phase; lastMine = s.phase === "won" && s.mine;
 }
 
 
